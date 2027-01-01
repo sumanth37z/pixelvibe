@@ -83,3 +83,16 @@ export async function getImagesFromAWS(): Promise<AWSImage[]> {
   const data: { images: AWSImage[]; count: number } = await response.json();
   return data.images ?? [];
 }
+export async function deleteImageFromAWS(imageId: string): Promise<void> {
+  const response = await fetch(
+    `${import.meta.env.VITE_API_URL}/images/${encodeURIComponent(imageId)}`,
+    {
+      method: "DELETE",
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(error || "Failed to delete image");
+  }
+}

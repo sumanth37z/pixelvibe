@@ -12,13 +12,18 @@ import {
   UploadCloud,
   X,
   ArrowUpDown,
+  Trash2,
 } from "lucide-react";
 
 import { EmptyState } from "../components/EmptyState";
 import { Button, PageHeader, Skeleton, StatusBadge } from "../components/ui";
 import { formatDate } from "../lib/format";
 import { navigate, paths } from "../lib/router";
-import { getImagesFromAWS, type AWSImage } from "../services/aws";
+import {
+  getImagesFromAWS,
+  deleteImageFromAWS,
+  type AWSImage,
+} from "../services/aws";
 
 type Filter = "all" | "completed" | "processing" | "pending" | "failed";
 type Sort = "newest" | "oldest" | "name-asc" | "name-desc";
@@ -53,6 +58,9 @@ export default function Gallery() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("newest");
@@ -67,7 +75,7 @@ export default function Gallery() {
       setError("");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not load AWS images",
+        err instanceof Error ? err.message : "Could not load AWS images"
       );
     } finally {
       setLoading(false);
@@ -153,6 +161,32 @@ export default function Gallery() {
     }
   };
 
+  // Delete image from AWS S3 and DynamoDB
+  const handleDelete = async (image: AWSImage) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to permanently delete "${image.fileName}"? This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(image.imageId);
+    setDeleteError("");
+
+    try {
+      await deleteImageFromAWS(image.imageId);
+
+      setImages((current) =>
+        current.filter((item) => item.imageId !== image.imageId)
+      );
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Failed to delete image"
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <>
       <PageHeader
@@ -181,6 +215,15 @@ export default function Gallery() {
           </div>
         }
       />
+
+      {deleteError && (
+        <div className="mb-4 flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
+          <span>{deleteError}</span>
+          <button onClick={() => setDeleteError("")} title="Dismiss">
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -306,6 +349,7 @@ export default function Gallery() {
                 image.thumbnailUrl || image.processedUrl;
 
               const status = getStatus(image.status);
+              const isDeleting = deletingId === image.imageId;
 
               return (
                 <article
@@ -380,7 +424,7 @@ export default function Gallery() {
                       <Button
                         size="sm"
                         className="flex-1"
-                        disabled={!image.processedUrl}
+                        disabled={!image.processedUrl || isDeleting}
                         onClick={() => previewImage(image)}
                       >
                         <Eye className="size-3.5" />
@@ -390,6 +434,7 @@ export default function Gallery() {
                       <Button
                         size="sm"
                         variant="secondary"
+                        disabled={isDeleting}
                         onClick={() =>
                           navigate(paths.image(image.imageId))
                         }
@@ -400,11 +445,25 @@ export default function Gallery() {
                       <Button
                         size="icon-sm"
                         variant="secondary"
-                        disabled={!image.processedUrl}
+                        disabled={!image.processedUrl || isDeleting}
                         onClick={() => downloadImage(image)}
                         title="Download processed image"
                       >
                         <Download className="size-3.5" />
+                      </Button>
+
+                      <Button
+                        size="icon-sm"
+                        variant="secondary"
+                        disabled={deletingId !== null}
+                        onClick={() => void handleDelete(image)}
+                        title="Delete image"
+                      >
+                        {isDeleting ? (
+                          <RefreshCw className="size-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="size-3.5 text-red-500" />
+                        )}
                       </Button>
                     </div>
                   </div>
