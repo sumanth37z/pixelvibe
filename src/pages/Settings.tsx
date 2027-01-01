@@ -84,7 +84,7 @@ export default function Settings() {
                 "Event-Driven Serverless Image Storage and Automated Processing Pipeline",
               ],
               ["Application", "PixelFlow dashboard"],
-              ["Frontend", "React · TypeScript · Vite · Tailwind CSS"],
+              ["Frontend", "React"],
               ["Cloud provider", "Amazon Web Services (AWS)"],
               ["Deployment region", "Asia Pacific (Sydney) - ap-southeast-2"],
               ["Architecture", "Event-driven serverless architecture"],

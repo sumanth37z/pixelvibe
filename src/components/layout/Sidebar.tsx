@@ -128,7 +128,7 @@ export function Sidebar({
           </div>
           <div className="flex items-center gap-2 px-1 text-[11px] text-subtle">
             <span className="size-1.5 rounded-full bg-warn" />
-            Frontend prototype · no backend
+            Prototype
           </div>
         </div>
       </aside>
